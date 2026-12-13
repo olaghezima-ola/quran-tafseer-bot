@@ -77,6 +77,15 @@ def fetch_page_image(page_number: int) -> bytes:
     raise RuntimeError(f"Failed to fetch page {page_number}: {last_error}")
 
 
+def parse_page_number(text: str) -> int | None:
+    arabic_digits = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+    normalized = text.strip().translate(arabic_digits)
+    if not normalized.isdigit():
+        return None
+    number = int(normalized)
+    return number if number >= 1 else None
+
+
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.message:
         await update.message.reply_text(
@@ -88,14 +97,8 @@ async def handle_page_request(update: Update, context: ContextTypes.DEFAULT_TYPE
     if not update.message or not update.message.text:
         return
 
-    raw_text = update.message.text.strip()
-    if not raw_text.isdigit():
-        await update.message.reply_text("Please send a valid positive page number.")
-        return
-
-    page_number = int(raw_text)
-    if page_number < 1:
-        await update.message.reply_text("Page number must be 1 or greater.")
+    page_number = parse_page_number(update.message.text)
+    if page_number is None:
         return
 
     status_msg = await update.message.reply_text("Loading page...")
